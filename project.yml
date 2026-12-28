@@ -1,0 +1,365 @@
+name: Pythia
+options:
+  bundleIdPrefix: dev.rogersquare
+  deploymentTarget:
+    visionOS: "26.0"
+    # The iPhone build (PythiaPhone). 27: what the Duo's own layout code (DuoKit) asks for.
+    iOS: "27.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+
+settings:
+  base:
+    DEVELOPMENT_TEAM: ""
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    CLANG_ENABLE_MODULES: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    SHIP_SIGN_STYLE: Automatic
+    SHIP_SIGN_IDENTITY: "Apple Development"
+    APP_PROFILE: ""
+
+packages:
+  OpenSSL:
+    url: https://github.com/krzyzanowskim/OpenSSL
+    exactVersion: 3.3.2000
+  swift-collections:
+    url: https://github.com/apple/swift-collections.git
+    from: 1.0.6
+
+projectReferences:
+  SDL:
+    path: Vendor/SDL/Xcode/SDL/SDL.xcodeproj
+
+targets:
+  # Opus audio decoder, built from source for visionOS (generic C, no asm).
+  opus:
+    type: library.static
+    platform: [visionOS, iOS]
+    sources:
+      - path: Vendor/opus/celt
+        includes: ["*.c", "*.h"]
+        excludes: ["opus_custom_demo.c"]
+      - path: Vendor/opus/silk
+        includes: ["*.c", "*.h", "float/*.c", "float/*.h"]
+      - path: Vendor/opus/src
+        includes: ["*.c", "*.h"]
+        excludes: ["opus_demo.c", "opus_compare.c", "repacketizer_demo.c"]
+      - path: Vendor/opus/include
+    settings:
+      base:
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/Vendor/opus"
+          - "$(SRCROOT)/Vendor/opus/include"
+          - "$(SRCROOT)/Vendor/opus/celt"
+          - "$(SRCROOT)/Vendor/opus/silk"
+          - "$(SRCROOT)/Vendor/opus/silk/float"
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - "$(inherited)"
+          - OPUS_BUILD
+          - VAR_ARRAYS
+          - HAVE_LRINT
+          - HAVE_LRINTF
+          - 'PACKAGE_VERSION=\"1.5.2\"'
+        GCC_WARN_INHIBIT_ALL_WARNINGS: YES
+        GCC_OPTIMIZATION_LEVEL: "3"
+        SKIP_INSTALL: YES
+
+  # moonlight-common-c: the GameStream/Sunshine protocol client (GPL-3.0).
+  moonlight-common:
+    type: library.static
+    platform: [visionOS, iOS]
+    sources:
+      - path: moonlight-common/moonlight-common-c/src
+        includes: ["*.c", "*.h"]
+      - path: moonlight-common/moonlight-common-c/reedsolomon
+        includes: ["*.c", "*.h"]
+      - path: moonlight-common/moonlight-common-c/enet
+        includes: ["*.c", "include/**/*.h"]
+        excludes: ["win32.c"]
+    dependencies:
+      - package: OpenSSL
+        link: false
+    settings:
+      base:
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/moonlight-common/moonlight-common-c/enet/include"
+          - "$(SRCROOT)/moonlight-common/moonlight-common-c/reedsolomon"
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - "$(inherited)"
+          - __APPLE_USE_RFC_3542
+          - HAS_SOCKLEN_T=1
+          - HAS_FCNTL=1
+          - HAS_IOCTL=1
+          - HAS_POLL=1
+          - HAS_GETADDRINFO=1
+          - HAS_GETNAMEINFO=1
+          - HAS_INET_PTON=1
+          - HAS_INET_NTOP=1
+          - HAS_MSGHDR_FLAGS=1
+        GCC_WARN_INHIBIT_ALL_WARNINGS: YES
+        SKIP_INSTALL: YES
+      configs:
+        Debug:
+          GCC_PREPROCESSOR_DEFINITIONS:
+            - "$(inherited)"
+            - __APPLE_USE_RFC_3542
+            - HAS_SOCKLEN_T=1
+            - HAS_FCNTL=1
+            - HAS_IOCTL=1
+            - HAS_POLL=1
+            - HAS_GETADDRINFO=1
+            - HAS_GETNAMEINFO=1
+            - HAS_INET_PTON=1
+            - HAS_INET_NTOP=1
+            - HAS_MSGHDR_FLAGS=1
+            - LC_DEBUG
+
+  Pythia:
+    type: application
+    platform: visionOS
+    sources:
+      - path: Limelight
+        excludes:
+          - "**/*.md"
+      - path: Pythia
+      - path: X1Kit/Sources/X1Kit
+    dependencies:
+      - target: opus_visionOS
+      - target: moonlight-common_visionOS
+      - target: SDL/SDL3
+        embed: true
+      - package: OpenSSL
+      - package: swift-collections
+        product: OrderedCollections
+      - sdk: CoreBluetooth.framework
+      - sdk: libxml2.tbd
+    info:
+      path: Pythia/Info.plist
+      properties:
+        CFBundleDisplayName: Pythia
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSApplicationCategoryType: public.app-category.games
+        ITSAppUsesNonExemptEncryption: false
+        CADisableMinimumFrameDuration: true
+        GCSupportsControllerUserInteraction: true
+        GCSupportedGameControllers:
+          - ProfileName: ExtendedGamepad
+          # The controllers the headset tracks in the room (PlayStation VR2 Sense), for VR games.
+          - ProfileName: SpatialGamepad
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSBonjourServices:
+          - _nvstream._tcp
+        NSLocalNetworkUsageDescription: Pythia uses the local network to find your gaming PC and stream games from it.
+        NSBluetoothAlwaysUsageDescription: Pythia uses Bluetooth to connect game controllers that visionOS does not support directly.
+        NSHandsTrackingUsageDescription: Pythia sends your hand movements to your gaming PC while you play a VR game from it.
+        NSAccessoryTrackingUsageDescription: Pythia sends the position of your VR controllers to your gaming PC while you play a VR game from it.
+        UIApplicationSupportsIndirectInputEvents: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations: {}
+    # Apple's low-latency wireless mode for streamed games (visionOS 26+; the system turns it on
+    # when it can). The App ID has the capability "Low-Latency Streaming" ticked, and the App Store
+    # profile has to be one made after that: tools/ship.sh checks the signed app for it.
+    entitlements:
+      path: Pythia/Pythia.entitlements
+      properties:
+        com.apple.developer.low-latency-streaming: true
+        # VR streams from the PC through Apple's Foveated Streaming (visionOS 26.4+). Needs the
+        # capability "Foveated Streaming" ticked on the App ID and a profile made after that.
+        com.apple.developer.foveated-streaming-session: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.rogersquare.pythia
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Debug builds sign automatically. tools/ship.sh overrides these three
+        # for the App Store archive; they are per target on purpose, so the SDL
+        # framework and the static libraries are left alone.
+        CODE_SIGN_STYLE: "$(SHIP_SIGN_STYLE)"
+        CODE_SIGN_IDENTITY: "$(SHIP_SIGN_IDENTITY)"
+        PROVISIONING_PROFILE: "$(APP_PROFILE)"
+        PRODUCT_NAME: Pythia
+        TARGETED_DEVICE_FAMILY: "7"
+        SUPPORTED_PLATFORMS: "xros xrsimulator"
+        GCC_PRECOMPILE_PREFIX_HEADER: YES
+        GCC_PREFIX_HEADER: Limelight/Limelight-Prefix.pch
+        SWIFT_OBJC_BRIDGING_HEADER: Pythia/Pythia-Bridging-Header.h
+        SWIFT_OBJC_INTERFACE_HEADER_NAME: Moonlight-Swift.h
+        CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES: YES
+        HEADER_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(SRCROOT)/moonlight-common/moonlight-common-c/src"
+          - "$(SRCROOT)/Vendor/opus/include"
+          - "$(SDKROOT)/usr/include/libxml2"
+          - "$(SRCROOT)/Limelight/**"
+          - "$(SRCROOT)/Pythia"
+        GCC_WARN_INHIBIT_ALL_WARNINGS: NO
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+
+  # Pythia for iPhone and the Duo: the same app on a second platform (same name, same bundle
+  # id, the same entry in TestFlight). It shares the streaming core, the model and the
+  # controller code with the Vision Pro app; its screens are its own (PythiaPhone/). VR games
+  # and places are the headset's and are not built into it.
+  PythiaPhone:
+    type: application
+    platform: iOS
+    sources:
+      - path: Limelight
+        excludes:
+          - "**/*.md"
+      - path: Pythia
+        excludes:
+          - "App/**"
+          - "VR/**"
+          - "Places/**"
+          # The headset's own screens. (BakedArt.swift, which draws a game's stand-in cover, is
+          # shared and stays in.)
+          - "Views/GameRow.swift"
+          - "Views/LibraryView.swift"
+          - "Views/RootView.swift"
+          - "Stream/CurvedScreen.swift"
+          - "Stream/StreamScreen.swift"
+          - "Assets.xcassets"
+          - "Info.plist"
+          - "Pythia.entitlements"
+      - path: PythiaPhone
+      - path: X1Kit/Sources/X1Kit
+    dependencies:
+      - target: opus_iOS
+      - target: moonlight-common_iOS
+      - target: SDL/SDL3
+        embed: true
+      - package: OpenSSL
+      - package: swift-collections
+        product: OrderedCollections
+      - sdk: CoreBluetooth.framework
+      - sdk: libxml2.tbd
+    info:
+      path: PythiaPhone/Info.plist
+      properties:
+        CFBundleDisplayName: Pythia
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSApplicationCategoryType: public.app-category.games
+        ITSAppUsesNonExemptEncryption: false
+        # A game at 120 pictures a second on a screen that can show them.
+        CADisableMinimumFrameDuration: true
+        GCSupportsControllerUserInteraction: true
+        GCSupportedGameControllers:
+          - ProfileName: ExtendedGamepad
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSBonjourServices:
+          - _nvstream._tcp
+        NSLocalNetworkUsageDescription: Pythia uses the local network to find your gaming PC and stream games from it.
+        NSBluetoothAlwaysUsageDescription: Pythia uses Bluetooth to connect game controllers that iOS does not support directly.
+        UIApplicationSupportsIndirectInputEvents: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.rogersquare.pythia
+        CODE_SIGN_STYLE: "$(SHIP_SIGN_STYLE)"
+        CODE_SIGN_IDENTITY: "$(SHIP_SIGN_IDENTITY)"
+        PROVISIONING_PROFILE: "$(APP_PROFILE)"
+        PRODUCT_NAME: Pythia
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GCC_PRECOMPILE_PREFIX_HEADER: YES
+        GCC_PREFIX_HEADER: Limelight/Limelight-Prefix.pch
+        SWIFT_OBJC_BRIDGING_HEADER: Pythia/Pythia-Bridging-Header.h
+        SWIFT_OBJC_INTERFACE_HEADER_NAME: Moonlight-Swift.h
+        CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES: YES
+        HEADER_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(SRCROOT)/moonlight-common/moonlight-common-c/src"
+          - "$(SRCROOT)/Vendor/opus/include"
+          - "$(SDKROOT)/usr/include/libxml2"
+          - "$(SRCROOT)/Limelight/**"
+          - "$(SRCROOT)/Pythia"
+          - "$(SRCROOT)/Pythia/Controllers"
+          - "$(SRCROOT)/Pythia/Stream"
+        GCC_WARN_INHIBIT_ALL_WARNINGS: NO
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+
+  # The iPhone app used as a hand would use it, in a simulator: what no script can do to one
+  # (a pinch) the test runner can. `tools/mbuild.sh phone-uitest` or `duo-uitest`.
+  PythiaPhoneUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: PythiaPhoneUITests
+    dependencies:
+      - target: PythiaPhone
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.rogersquare.pythia.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: PythiaPhone
+        TARGETED_DEVICE_FAMILY: "1"
+
+  # The Vision Pro app used as a hand would use it, in its simulator: what Pythia shows inside
+  # a VR game (the numbers and the panel), put into the library's window by a debug switch.
+  # `tools/mbuild.sh vision-uitest`.
+  PythiaUITests:
+    type: bundle.ui-testing
+    platform: visionOS
+    sources:
+      - path: PythiaUITests
+    dependencies:
+      - target: Pythia
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.rogersquare.pythia.visiontests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Pythia
+
+schemes:
+  Pythia:
+    build:
+      targets:
+        Pythia: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+  PythiaPhone:
+    build:
+      targets:
+        PythiaPhone: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+  # Kept apart from the app's own scheme: an archive never builds the tests.
+  PythiaPhoneUITests:
+    build:
+      targets:
+        PythiaPhone: [test]
+        PythiaPhoneUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - PythiaPhoneUITests
+  PythiaUITests:
+    build:
+      targets:
+        Pythia: [test]
+        PythiaUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - PythiaUITests

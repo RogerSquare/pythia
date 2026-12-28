@@ -1,0 +1,22 @@
+# Private design notes — never commit to GitHub
+_private/
+
+**/xcuserdata/
+**/Moonlight.xcscmblueprint
+**/xcschemes/*.xcscheme
+Build
+DerivedData
+*.DS_Store
+
+# Pythia
+Pythia.xcodeproj/
+.tools/
+.build/
+build/
+Pythia/Info.plist
+Pythia/Pythia.entitlements
+
+# Python
+__pycache__/
+*.pyc
+PythiaPhone/Info.plist
