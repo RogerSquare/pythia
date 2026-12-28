@@ -31,39 +31,6 @@ need Pythia Host.
 
 ![The Controllers page draws both PlayStation VR2 Sense controllers and lights up what is pressed](docs/images/controllers.jpg)
 
-## What you need
-
-| | |
-|---|---|
-| **Vision Pro** | visionOS 26 or later. VR games need 26.4 |
-| **iPhone** | iOS 27 or later |
-| **PC** | Windows 11 with Pythia Host. VR games need an NVIDIA RTX 40 or 50 series card |
-
-## Build it
-
-You need a Mac with Xcode 27 and the visionOS and iOS SDKs.
-
-```sh
-git clone https://github.com/RogerSquare/pythia.git
-cd pythia
-tools/setup.sh          # fetches SDL and Opus, downloads XcodeGen, makes the Xcode project
-tools/mbuild.sh sim     # Vision Pro app, for the simulator
-tools/mbuild.sh phone   # iPhone app, for the simulator
-```
-
-To run it on your own device, open `Pythia.xcodeproj`, choose your team under Signing, and change
-the bundle identifier. The Vision Pro app asks for two of Apple's capabilities, Low Latency
-Streaming and Foveated Streaming, which your team needs to have. Run `tools/setup.sh` again after
-changing `project.yml` or adding files.
-
-| Path | What it is |
-|---|---|
-| `Pythia/` | The Vision Pro app, and what both apps share |
-| `PythiaPhone/` | The iPhone app's own screens |
-| `Limelight/` | The streaming core, from Moonlight for iOS |
-| `moonlight-common/` | Moonlight's protocol library |
-| `Vendor/` | SDL and Opus, built from source |
-
 ## Privacy
 
 Pythia has no accounts, ads or analytics. It talks to the PCs you pair, and fetches covers of games
