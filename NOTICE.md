@@ -25,9 +25,16 @@ their own repositories.
 Changes were made for Pythia from 2026-12-19 on. In summary: the iOS and tvOS targets and the NeoMoonlight front end were
 removed, the build was moved to XcodeGen with dependencies built from source for
 visionOS, audio output was ported from SDL2 to SDL3, and a new SwiftUI front end
-was added under `Pythia/` and `PythiaPhone/`, where every file is new.
+was added under `Pythia/` and `PythiaPhone/`, where every
+file is new except these four:
 
-Files that came from those projects and were changed: `Limelight/Input/Controller.h`, `Limelight/Input/ControllerSupport.h`, `Limelight/Input/ControllerSupport.m`, `Limelight/Input/StreamView.m`, `Limelight/Network/AppAssetManager.m`, `Limelight/Network/AppListResponse.m`, `Limelight/Network/DiscoveryManager.m`, `Limelight/Network/HttpManager.h`, `Limelight/Network/HttpManager.m`, `Limelight/Stream/Connection.h`, `Limelight/Stream/Connection.m`, `Limelight/Stream/StreamManager.m`, `Limelight/Stream/VideoDecoderRenderer.h`, `Limelight/Stream/VideoDecoderRenderer.m`, `Limelight/TemporaryApp.swift`, `moonlight-common/moonlight-common-c/src/AudioStream.c`, `moonlight-common/moonlight-common-c/src/Limelight.h`, `moonlight-common/moonlight-common-c/src/PlatformSockets.c`, `moonlight-common/moonlight-common-c/src/PlatformSockets.h`, `moonlight-common/moonlight-common-c/src/VideoStream.c`.
+- `Pythia/AppDelegate.h` and `Pythia/AppDelegate.m`, from Moonlight for iOS by
+  way of NeoMoonlight, changed.
+- `Pythia/Pythia-Bridging-Header.h`, started from Moonlight for iOS's bridging
+  header, changed.
+- `Pythia/ControllerBatteryState.swift`, from NeoMoonlight, not changed.
+
+Other files that came from those projects and were changed: `Limelight/Input/Controller.h`, `Limelight/Input/ControllerSupport.h`, `Limelight/Input/ControllerSupport.m`, `Limelight/Input/StreamView.m`, `Limelight/Network/AppAssetManager.m`, `Limelight/Network/AppListResponse.m`, `Limelight/Network/DiscoveryManager.m`, `Limelight/Network/HttpManager.h`, `Limelight/Network/HttpManager.m`, `Limelight/Stream/Connection.h`, `Limelight/Stream/Connection.m`, `Limelight/Stream/StreamManager.m`, `Limelight/Stream/VideoDecoderRenderer.h`, `Limelight/Stream/VideoDecoderRenderer.m`, `Limelight/TemporaryApp.swift`, `moonlight-common/moonlight-common-c/src/AudioStream.c`, `moonlight-common/moonlight-common-c/src/Limelight.h`, `moonlight-common/moonlight-common-c/src/PlatformSockets.c`, `moonlight-common/moonlight-common-c/src/PlatformSockets.h`, `moonlight-common/moonlight-common-c/src/VideoStream.c`.
 
 ## Bundled and linked components
 
